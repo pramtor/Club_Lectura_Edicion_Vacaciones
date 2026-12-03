@@ -173,7 +173,7 @@ function render(){
  const grid=document.getElementById('grid');
  grid.replaceChildren(...B.filter(b=>(b.t+' '+b.a).toLowerCase().includes(f)).sort(cmp).map(b=>{
   const win=isWinner(b);
-  const badge=win?[el('div',{className:'badge-win',textContent:'🏆 Libro elegido del mes'})]:[];
+  const badge=win?[el('div',{className:'badge-win',textContent:'🏆 Libro elegido en la sesión'})]:[];
   const c=el('article',{className:'card'+(win?' winner':''),tabIndex:0},...badge,...cover(b),el('h2',{textContent:b.t}),el('div',{className:'mut',textContent:b.a}),...info(b),...votes(b),el('p',{textContent:b.s}));
   c.onclick=e=>{if(!e.target.closest('a'))open_(b)};c.onkeydown=e=>{if(e.key==='Enter'&&e.target===c){e.preventDefault();open_(b)}};return c}));
 }
