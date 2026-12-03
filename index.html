@@ -7,8 +7,10 @@
 header,main,footer{max-width:1180px;margin:auto;padding:18px}
 h1,h2,h3{font-family:Georgia,serif;margin:0 0 6px;line-height:1.25}
 .tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
-input,select,button{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+input,select,button,textarea{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
 button{cursor:pointer}
+button.primary{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
+button.primary:disabled{opacity:.6;cursor:wait}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:18px}
 .card{background:var(--card);border:2px solid transparent;border-radius:14px;padding:16px;cursor:pointer;display:flex;flex-direction:column;gap:8px;transition:transform .15s}
 .card:hover,.card:focus-visible{transform:translateY(-3px);box-shadow:0 8px 22px #0000001a}
@@ -29,19 +31,71 @@ a{color:var(--acc)}
 h3{margin-top:16px;display:flex;align-items:center;gap:7px}
 summary{cursor:pointer;font-size:13px;color:var(--acc)}
 .x{float:right}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}@media(max-width:560px){.form-grid{grid-template-columns:1fr}}
+.form-grid label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
+.form-grid label.full{grid-column:1/-1}
+.status{font-size:13px;margin:8px 0;padding:8px 10px;border-radius:8px;background:var(--bg)}
 </style></head><body>
 <header>
 <h1>📚 Club de Lectura · Libros candidatos</h1>
 <p>Sesión: <b>miércoles 2/12/2026</b>. Pulsa un libro para ver la biografía, las valoraciones y el enlace de descarga.</p>
-<p class="src">Votos: 3/12/2025 (13 asistentes), 1/7/2026 (14 asistentes) y 2/12/2026 (12 asistentes); cada persona elige 2 títulos. En esas votaciones participaron además otros libros que no figuran aquí. «No consta» significa que no hay dato de ese libro en la sesión.</p>
-<p class="src">Solo participan en las votaciones los asistentes a la sesión del club de lectura.</p> 
-<div class="tools"><input id="q" type="search" placeholder="Buscar título o autor" aria-label="Buscar">
-<select id="sort" aria-label="Ordenar"></select>
-<button id="save">💾 Guardar copia con mis cambios</button></div>
+<p class="src">Votos: 3/12/2025 (13 asistentes), 1/7/2026 (14 asistentes) y 2/12/2026 (12 asistentes); cada persona elige 2 títulos. En esas votaciones participaron además otros libros que no figuran aquí.</p>
+<p class="src">Solo participan en las votaciones los asistentes a la sesión del club de lectura.</p>
+<div class="tools">
+  <input id="q" type="search" placeholder="Buscar título o autor" aria-label="Buscar">
+  <select id="sort" aria-label="Ordenar"></select>
+  <button id="addBookBtn" class="primary">➕ Añadir libro y publicar</button>
+  <a href="https://drive.google.com/drive/folders/1bafavzNrojQ3gNmG1JO2h37Ni42mDrvH?usp=drive_link" target="_blank" rel="noopener" style="padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;text-decoration:none;font-weight:500">📁 Carpeta compartida (Google Drive)</a>
+</div>
 </header>
+
 <main><div id="grid"></div></main>
 <footer class="src">Sinopsis y biografías de redacción propia. Datos consultados el 3/12/2026; las valoraciones cambian con el tiempo y cada web usa su propia escala. Las portadas se cargan de internet, así que se necesita conexión.</footer>
+
 <dialog id="dlg"></dialog>
+
+<!-- Ventana emergente para añadir obra y publicar -->
+<dialog id="addDlg">
+  <button class="x" id="closeAdd" type="button">✕ Cerrar</button>
+  <h2>➕ Incorporar nueva obra al listado</h2>
+  <p class="src">Escribe el título y el autor para buscar automáticamente su ficha (editorial, páginas, ISBN, portada y sinopsis) y guardar la actualización.</p>
+  <div class="dl" style="margin-top:10px">
+    <input id="inTitle" type="text" placeholder="Título de la obra (ej. Pedro Páramo)" required>
+    <input id="inAuthor" type="text" placeholder="Autor/a (ej. Juan Rulfo)" required>
+    <button id="fetchMetaBtn" type="button">🔍 Autocompletar ficha</button>
+  </div>
+  <div id="fetchStatus" class="status" hidden></div>
+
+  <form id="addForm">
+    <div class="form-grid">
+      <label>Editorial <input id="fEd" type="text" required></label>
+      <label>Páginas <input id="fPages" type="number" min="1" required></label>
+      <label>ISBN <input id="fIsbn" type="text" required></label>
+      <label>Fecha de incorporación <input id="fInc" type="date" required></label>
+      <label class="full">URL de portada <input id="fImg" type="url" placeholder="https://…"></label>
+      <label class="full">Fuente del dato de páginas <input id="fSrcUrl" type="url" placeholder="https://…"></label>
+      <label class="full">Sinopsis <textarea id="fSyn" rows="3" required></textarea></label>
+      <label class="full">Biografía del autor <textarea id="fBio" rows="2" required></textarea></label>
+    </div>
+
+    <details style="margin-top:14px;padding:10px;border:1px solid var(--line);border-radius:8px">
+      <summary><b>⚙️ Publicación automática en GitHub (opcional)</b></summary>
+      <p class="src" style="margin:6px 0">Si completas estos datos, al guardar se subirá el archivo actualizado directamente a tu repositorio mediante la API de GitHub. Se guardan solo en tu navegador.</p>
+      <div class="form-grid">
+        <label>Usuario / Organización <input id="ghOwner" type="text" placeholder="ej. mi-usuario"></label>
+        <label>Repositorio <input id="ghRepo" type="text" placeholder="ej. club-lectura"></label>
+        <label>Ruta del archivo en el repo <input id="ghPath" type="text" value="index.html"></label>
+        <label>Rama <input id="ghBranch" type="text" value="main"></label>
+        <label class="full">GitHub Personal Access Token (con permiso <code>repo</code> / <code>contents:write</code>) <input id="ghToken" type="password" placeholder="ghp_… o github_pat_…"></label>
+      </div>
+    </details>
+
+    <div class="dl" style="margin-top:16px;justify-content:flex-end">
+      <button type="submit" class="primary" id="confirmSaveBtn">💾 Guardar copia y publicar en GitHub</button>
+    </div>
+  </form>
+</dialog>
+
 <script type="application/json" id="saved">{}</script>
 <script>
 const PL='https://proassetspdlcom.cdnstatics2.com/usuaris/libros/thumbs/';
@@ -109,7 +163,6 @@ r:[['Goodreads','4,28 / 5 (43.736 valoraciones de la obra)','https://www.goodrea
 ];
 const pristine='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
 const maxV=Math.max(4,...B.flatMap(b=>SESSIONS.map(s=>b[s.key]||0)));
-/* Detecta la última sesión con votos registrados y calcula el máximo de esa sesión */
 const latestSession=[...SESSIONS].reverse().find(s=>B.some(b=>typeof b[s.key]==='number'));
 const winMax=latestSession?Math.max(...B.map(b=>b[latestSession.key]??-1)):-1;
 const isWinner=b=>latestSession&&winMax>0&&b[latestSession.key]===winMax;
@@ -123,7 +176,6 @@ const link=(txt,href)=>el('a',{textContent:txt,href,target:'_blank',rel:'noopene
 const fmtDate=iso=>{if(!iso)return'No consta';const[y,m,d]=iso.split('-');return`${+d}/${+m}/${y}`};
 const toISO=dmy=>{const[d,m,y]=dmy.split('/');return`${y}-${m.padStart(2,'0')}-${d.padStart(2,'0')}`};
 
-/* Rellena automáticamente el desplegable de ordenación desde SESSIONS (más reciente primero) */
 function initSort(){
  const sel=document.getElementById('sort');
  const rev=[...SESSIONS].reverse();
@@ -156,7 +208,7 @@ function votes(b){
   .map(s=>{
    const v=b[s.key],isLast=s.key===lastKey;
    const bar=el('div',{className:'bar'},el('i'));bar.firstChild.style.width=(v==null?0:v/maxV*100)+'%';
-   return el('div',{className:'row'+(isLast?'':' old'),title:v==null?'Sin dato':v+' votos con '+s.att+' asistentes'},el('span',{textContent:s.date}),bar,el('b',{textContent:v==null?'No consta':v+(v===1?' voto':' votos')}));
+   return el('div',{className:'row'+(isLast?'':' old'),title:v==null?'Sin dato':v+' votos con '+s.att+' asistentes'},el('span',{textContent:s.date}),bar,el('b',{textContent:v==null?'0 votos':v+(v===1?' voto':' votos')}));
   });
 }
 function info(b){return [el('div',{},el('b',{textContent:'Editorial: '}),b.ed),el('div',{},el('b',{textContent:'Páginas: '}),String(b.p)),el('div',{},el('b',{textContent:'Incorporado: '}),fmtDate(b.inc)),el('div',{className:'src'},'Dato de páginas: ',link(b.ps[0],b.ps[1]),' · ISBN '+b.isbn)]}
@@ -182,7 +234,7 @@ function open_(b){
  const d=document.getElementById('dlg');
  const win=isWinner(b);
  d.className=win?'winner':'';
- const badge=win?[el('div',{className:'badge-win',style:'margin-bottom:8px',textContent:'🏆 Libro elegido del mes'})]:[];
+ const badge=win?[el('div',{className:'badge-win',style:'margin-bottom:8px',textContent:'🏆 Libro elegido en la sesión'})]:[];
  const close=el('button',{className:'x',textContent:'✕ Cerrar'});close.onclick=()=>d.close();
  const rat=b.r.length?el('ul',{},...b.r.map(([n,v,u])=>el('li',{},el('b',{textContent:n+': '}),v+' · ',link('ver fuente',u)))):el('p',{},'No he localizado una nota verificable para este libro. Puedes ',link('buscarlo en Goodreads','https://www.goodreads.com/search?q='+encodeURIComponent(b.t+' '+b.a)),'.');
  const h=el('h3');h.innerHTML=ICON;h.append('Enlace de descarga');
@@ -202,14 +254,162 @@ function open_(b){
 }
 document.getElementById('dlg').onclick=e=>{if(e.target.id==='dlg')e.target.close()};
 document.getElementById('q').oninput=render;document.getElementById('sort').onchange=render;
-document.getElementById('save').onclick=()=>{
- const json=JSON.stringify(S).replace(/</g,'\\u003c');
- const html=pristine.replace(/(<script type="application\/json" id="saved">)[\s\S]*?(<\/script>)/,(m,a,z)=>a+json+z);
- const href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
- const a=el('a',{href,download:'club_lectura_dashboard.html'});
- document.body.append(a);a.click();a.remove();
- setTimeout(()=>URL.revokeObjectURL(href),1000);
+
+/* --- Lógica de ventana emergente para añadir obra y publicar en GitHub --- */
+const addDlg=document.getElementById('addDlg');
+const stBox=document.getElementById('fetchStatus');
+const showStatus=(msg,isErr)=>{stBox.hidden=false;stBox.textContent=msg;stBox.style.color=isErr?'var(--win)':'var(--ink)'};
+
+// Cargar configuración de GitHub guardada en localStorage
+try{
+ const gh=JSON.parse(localStorage.getItem('clublectura_gh')||'{}');
+ ['ghOwner','ghRepo','ghPath','ghBranch','ghToken'].forEach(k=>{if(gh[k])document.getElementById(k).value=gh[k]});
+}catch(e){}
+
+document.getElementById('addBookBtn').onclick=()=>{
+ document.getElementById('addForm').reset();
+ document.getElementById('inTitle').value='';
+ document.getElementById('inAuthor').value='';
+ document.getElementById('fInc').value=new Date().toISOString().slice(0,10);
+ stBox.hidden=true;
+ // Restaurar valores de GitHub tras reset()
+ try{
+  const gh=JSON.parse(localStorage.getItem('clublectura_gh')||'{}');
+  ['ghOwner','ghRepo','ghPath','ghBranch','ghToken'].forEach(k=>{if(gh[k])document.getElementById(k).value=gh[k]});
+ }catch(e){}
+ addDlg.showModal();
 };
+document.getElementById('closeAdd').onclick=()=>addDlg.close();
+addDlg.onclick=e=>{if(e.target.id==='addDlg')addDlg.close()};
+
+// Autocompletar metadatos desde Google Books + Wikipedia (biografía)
+document.getElementById('fetchMetaBtn').onclick=async()=>{
+ const t=document.getElementById('inTitle').value.trim();
+ const a=document.getElementById('inAuthor').value.trim();
+ if(!t||!a){showStatus('Introduce primero el título y el autor para buscar los datos.',true);return}
+ showStatus('Buscando ficha bibliográfica y biografía del autor…');
+ try{
+  const qStr=encodeURIComponent(`intitle:${t} inauthor:${a}`);
+  const gbRes=await fetch(`https://www.googleapis.com/books/v1/volumes?q=${qStr}&langRestrict=es&maxResults=3`).then(r=>r.json());
+  const item=(gbRes.items||[])[0]?.volumeInfo;
+  if(item){
+   const isbns=item.industryIdentifiers||[];
+   const isbn13=isbns.find(x=>x.type==='ISBN_13')?.identifier||isbns[0]?.identifier||'';
+   document.getElementById('fEd').value=item.publisher||'';
+   document.getElementById('fPages').value=item.pageCount||'';
+   document.getElementById('fIsbn').value=isbn13;
+   document.getElementById('fSyn').value=item.description||'';
+   document.getElementById('fSrcUrl').value=item.infoLink||`https://www.goodreads.com/search?q=${encodeURIComponent(t+' '+a)}`;
+   if(item.imageLinks?.thumbnail){
+    document.getElementById('fImg').value=item.imageLinks.thumbnail.replace(/^http:/,'https:').replace('&edge=curl','');
+   }else if(isbn13){
+    document.getElementById('fImg').value=`https://covers.openlibrary.org/b/isbn/${isbn13}-L.jpg`;
+   }
+  }
+  // Buscar resumen biográfico del autor en Wikipedia en español
+  const wpRes=await fetch(`https://es.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(a)}`).then(r=>r.ok?r.json():null);
+  if(wpRes?.extract){
+   document.getElementById('fBio').value=wpRes.extract;
+  }
+  showStatus(item?'Datos cargados. Revisa o ajusta cualquier campo antes de guardar.':'No se encontró coincidencia exacta; completa los campos manualmente.',!item);
+ }catch(err){
+  showStatus('Error al consultar los servicios externos. Puedes rellenar los campos manualmente.',true);
+ }
+};
+
+function buildUpdatedHTML(){
+ const json=JSON.stringify(S).replace(/</g,'\\u003c');
+ // Serializar el array B actualizado dentro del código fuente pristine
+ const bJson=JSON.stringify(B,null,1).replace(/</g,'\\u003c');
+ return pristine
+  .replace(/(const B=)\[[\s\S]*?\n\];/,`$1${bJson};`)
+  .replace(/(<script type="application\/json" id="saved">)[\s\S]*?(<\/script>)/,(m,a,z)=>a+json+z);
+}
+
+async function pushToGitHub(htmlContent,commitMsg){
+ const owner=document.getElementById('ghOwner').value.trim();
+ const repo=document.getElementById('ghRepo').value.trim();
+ const path=document.getElementById('ghPath').value.trim()||'index.html';
+ const branch=document.getElementById('ghBranch').value.trim()||'main';
+ const token=document.getElementById('ghToken').value.trim();
+ if(!owner||!repo||!token)return null;
+
+ localStorage.setItem('clublectura_gh',JSON.stringify({ghOwner:owner,ghRepo:repo,ghPath:path,ghBranch:branch,ghToken:token}));
+ const apiUrl=`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
+ const headers={Authorization:`Bearer ${token}`,Accept:'application/vnd.github+json','Content-Type':'application/json'};
+
+ // Obtener el SHA actual del archivo si ya existe en el repositorio
+ let sha;
+ const getRes=await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`,{headers});
+ if(getRes.ok){const data=await getRes.json();sha=data.sha}
+
+ // Codificar UTF-8 a Base64 de forma segura
+ const bytes=new TextEncoder().encode(htmlContent);
+ let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));
+ const contentB64=btoa(bin);
+
+ const putRes=await fetch(apiUrl,{
+  method:'PUT',
+  headers,
+  body:JSON.stringify({message:commitMsg,content:contentB64,branch,...(sha?{sha}:{})})
+ });
+ if(!putRes.ok){
+  const err=await putRes.json().catch(()=>({}));
+  throw new Error(err.message||`HTTP ${putRes.status}`);
+ }
+ return await putRes.json();
+}
+
+document.getElementById('addForm').onsubmit=async(e)=>{
+ e.preventDefault();
+ const t=document.getElementById('inTitle').value.trim();
+ const a=document.getElementById('inAuthor').value.trim();
+ const id=a.split(/\s+/).pop().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')+'_'+Date.now().toString(36).slice(-3);
+
+ const newBook={
+  id,
+  inc:document.getElementById('fInc').value,
+  img:document.getElementById('fImg').value.trim()||null,
+  isrc:'Ficha incorporada automáticamente',
+  t,a,
+  ed:document.getElementById('fEd').value.trim(),
+  isbn:document.getElementById('fIsbn').value.trim(),
+  p:Number(document.getElementById('fPages').value)||0,
+  ps:['Fuente ficha',document.getElementById('fSrcUrl').value.trim()||`https://www.goodreads.com/search?q=${encodeURIComponent(t+' '+a)}`],
+  s:document.getElementById('fSyn').value.trim(),
+  bio:document.getElementById('fBio').value.trim(),
+  r:[]
+ };
+ // Inicializar todas las sesiones existentes a null para el nuevo libro
+ SESSIONS.forEach(sess=>{newBook[sess.key]=null});
+ B.push(newBook);
+ render();
+
+ const btn=document.getElementById('confirmSaveBtn');
+ btn.disabled=true;
+ const updatedHtml=buildUpdatedHTML();
+
+ // 1. Descargar copia local actualizada
+ const href=URL.createObjectURL(new Blob([updatedHtml],{type:'text/html'}));
+ const linkEl=el('a',{href,download:'club_lectura_dashboard.html'});
+ document.body.append(linkEl);linkEl.click();linkEl.remove();
+ setTimeout(()=>URL.revokeObjectURL(href),1000);
+
+ // 2. Publicar en GitHub si se han configurado credenciales
+ try{
+  const ghRes=await pushToGitHub(updatedHtml,`feat: incorporar «${t}» de ${a} al listado`);
+  if(ghRes){
+   showStatus(`✅ Obra añadida, copia descargada y publicada en GitHub (commit ${ghRes.commit.sha.slice(0,7)}).`);
+  }else{
+   showStatus('✅ Obra añadida y copia local descargada (configura GitHub si deseas subida automática).');
+  }
+ }catch(err){
+  showStatus(`⚠️ Copia descargada, pero falló la subida a GitHub: ${err.message}`,true);
+ }finally{
+  btn.disabled=false;
+ }
+};
+
 initSort();
 render();
 </script></body></html>
