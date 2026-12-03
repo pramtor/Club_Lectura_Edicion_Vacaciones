@@ -81,4 +81,88 @@ img:PL+'075084d8-32dd-45e9-b452-9778a12b2405/d_1200_1200/portada_el-verano-de-ce
 ps:['Planeta de Libros (web editorial)','https://www.planetadelibros.com/libro-el-verano-de-cervantes/417612'],
 s:'Fruto de toda una vida leyendo el Quijote, el autor combina recuerdos de infancia y primeras lecturas con una reflexión sobre la huella de la obra en su vocación y en la novela posterior, y sobre el poder de la ficción.',
 bio:'Nacido en Úbeda (Jaén) en 1956, es miembro de la Real Academia Española y Premio Príncipe de Asturias de las Letras 2013. Entre sus obras figuran El invierno en Lisboa, El jinete polaco y Sefarad.',
-r:[['Goodreads','4,04 / 5 (228 valoraciones)','https://www.goodreads.com/work/quotes/241954447'],q('7 / 10
+r:[['Goodreads','4,04 / 5 (228 valoraciones)','https://www.goodreads.com/work/quotes/241954447'],q('7 / 10 (solo 3 votos)','https://quelibroleo.com/el-verano-de-cervantes')]},
+{id:'eugenides',inc:'2026-07-01',img:'https://imagessl4.casadellibro.com/a/l/s5/94/9788433976994.webp',isrc:'Casa del Libro (librería)',t:'Middlesex',a:'Jeffrey Eugenides',ed:'Anagrama (Compactos)',isbn:'9788433976994',p:680,d:null,j:4,k:3,
+ps:['Casa del Libro','https://www.casadellibro.com.co/libro-middlesex-premio-pulitzer/9788433976994/2031835'],
+s:'Cal Stephanides, persona intersexual que ha vivido como mujer y como hombre, cuenta su historia y la de tres generaciones de una familia de origen griego, desde la Esmirna de 1922 hasta Detroit.',
+bio:'Novelista estadounidense nacido en Detroit en 1960 y formado en Brown y Stanford. Es autor de Las vírgenes suicidas y La trama nupcial. Middlesex ganó el Premio Pulitzer de ficción en 2003.',
+r:[['Goodreads','4,04 / 5 (668.073 valoraciones de la obra)','https://www.goodreads.com/author/show/1467'],q('8,26 / 10 (102 votos; ficha de la edición Anagrama 2008)','https://quelibroleo.com/middlesex')]},
+{id:'wilder',inc:'2026-12-02',img:'https://imagessl6.casadellibro.com/a/l/s7/86/9788435064286.webp',isrc:'Casa del Libro (librería)',t:'Los idus de marzo',a:'Thornton Wilder',ed:'Edhasa',isbn:'9788435064286',p:288,d:null,j:null,k:4,
+ps:['Casa del Libro','https://www.casadellibro.com/libro-los-idus-de-marzo/9788435064286/16166610'],
+s:'Novela epistolar ambientada en la Roma del año 45 a. C. que reconstruye la figura de Julio César y las intrigas políticas de su época, ofreciendo una reflexión sobre el poder, la ambición y los totalitarismos.',
+bio:'Escritor, novelista y dramaturgo estadounidense (1897-1975), ganador de tres premios Pulitzer; por El puente de San Luis Rey (novela), Nuestro pueblo (teatro) y La piel de nuestros dientes (teatro). Destacó por su exploración de la condición humana y el poder.',
+r:[['Goodreads','3,98 / 5 (2.404 valoraciones de la obra)','https://www.goodreads.com/book/show/91443.Los_Idus_de_Marzo'],q('6,48 / 10 (31 votos; ficha de la edición Edhasa 2005)','https://quelibroleo.com/los-idus-de-marzo')]},
+{id:'finnegan',inc:'2026-12-02',img:'https://librosdelasteroide.com/images/books/189.jpg',isrc:'Libros del Asteroide (web editorial)',t:'Años Salvajes',a:'William Finnegan',ed:'Libros del Asteroide',isbn:'9788416213887',p:600,d:null,j:null,k:3,
+ps:['Libros del Asteroide (web editorial)','https://librosdelasteroide.com/libro/anos-salvajes'],
+s:'William Finnegan relata su pasión por el surf y el viaje que emprendió por distintos países en busca de olas, una aventura que marcaría su vida y su trayectoria como escritor y corresponsal de guerra.',
+bio:'Escritor y periodista estadounidense, colaborador de The New Yorker desde 1987. Ha abordado temas como la política, los conflictos internacionales y el surf. Autor de cinco libros, obtuvo el Premio Pulitzer de biografía en 2016 por Años salvajes.',
+r:[['Goodreads','4,28 / 5 (43.736 valoraciones de la obra)','https://www.goodreads.com/book/show/32571657'],q('7,92 / 10 (13 votos; ficha de la edición Libros de Asteroide 2016)','https://quelibroleo.com/anos-salvajes')]}
+];
+const pristine='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
+const maxV=Math.max(4,...B.flatMap(b=>[b.d||0,b.j||0,b.k||0]));
+let S={};try{S=JSON.parse(document.getElementById('saved').textContent)}catch(e){}
+try{Object.assign(S,JSON.parse(localStorage.getItem('clublectura')||'{}'))}catch(e){}
+const persist=()=>{try{localStorage.setItem('clublectura',JSON.stringify(S))}catch(e){}};
+const st=id=>S[id]||(S[id]={});
+function el(tag,props,...kids){const e=Object.assign(document.createElement(tag),props||{});e.append(...kids);return e}
+const link=(txt,href)=>el('a',{textContent:txt,href,target:'_blank',rel:'noopener'});
+const fmtDate=iso=>{if(!iso)return'No consta';const[y,m,d]=iso.split('-');return`${+d}/${+m}/${y}`};
+function cover(b){
+ const box=el('div',{className:'cover'}),cap=el('div',{className:'src'});
+ const list=[];if(st(b.id).img)list.push([st(b.id).img,'añadida por ti']);
+ if(b.img)list.push([b.img,b.isrc||'Planeta de Libros (web editorial)']);
+ list.push(['https://covers.openlibrary.org/b/isbn/'+b.isbn+'-L.jpg?default=false','Open Library (no es la web de la editorial)']);
+ let i=0;const img=el('img',{alt:'Portada de '+b.t,referrerPolicy:'no-referrer'});
+ const load=()=>{img.src=list[i][0];cap.textContent='Portada: '+list[i][1]};
+ img.onerror=()=>{if(++i<list.length)load();else{box.replaceChildren(el('div',{className:'nocover',textContent:'Portada no disponible. Abre la ficha y usa «Cambiar portada».'}));cap.textContent='Portada: sin imagen'}};
+ box.append(img);load();return [box,cap];
+}
+function votes(b){return [['3/12/2025',b.d,13,'old'],['1/7/2026',b.j,14,'old'],['2/12/2026',b.k,12,'']].map(([f,v,n,c])=>{
+ const bar=el('div',{className:'bar'},el('i'));bar.firstChild.style.width=(v==null?0:v/maxV*100)+'%';
+ return el('div',{className:'row '+c,title:v==null?'Sin dato':v+' votos con '+n+' asistentes'},el('span',{textContent:f}),bar,el('b',{textContent:v==null?'No consta':v+(v===1?' voto':' votos')}))})}
+function info(b){return [el('div',{},el('b',{textContent:'Editorial: '}),b.ed),el('div',{},el('b',{textContent:'Páginas: '}),String(b.p)),el('div',{},el('b',{textContent:'Incorporado: '}),fmtDate(b.inc)),el('div',{className:'src'},'Dato de páginas: ',link(b.ps[0],b.ps[1]),' · ISBN '+b.isbn)]}
+function render(){
+ const f=document.getElementById('q').value.toLowerCase(),o=document.getElementById('sort').value;
+ const key={k:b=>b.k??-1,j:b=>b.j??-1,d:b=>b.d??-1,t:b=>(b.k??0)+(b.j??0)+(b.d??0),p:b=>b.p}[o];
+ const cmp={
+  ir:(x,y)=>(y.inc||'0000-00-00').localeCompare(x.inc||'0000-00-00'),
+  ia:(x,y)=>(x.inc||'9999-99-99').localeCompare(y.inc||'9999-99-99'),
+  n:(x,y)=>x.t.localeCompare(y.t,'es')
+ }[o]||((x,y)=>key(y)-key(x));
+ const grid=document.getElementById('grid');
+ grid.replaceChildren(...B.filter(b=>(b.t+' '+b.a).toLowerCase().includes(f)).sort(cmp).map(b=>{
+  const c=el('article',{className:'card',tabIndex:0},...cover(b),el('h2',{textContent:b.t}),el('div',{className:'mut',textContent:b.a}),...info(b),...votes(b),el('p',{textContent:b.s}));
+  c.onclick=e=>{if(!e.target.closest('a'))open_(b)};c.onkeydown=e=>{if(e.key==='Enter'&&e.target===c){e.preventDefault();open_(b)}};return c}));
+}
+const ICON='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg>';
+function open_(b){
+ const d=document.getElementById('dlg');
+ const close=el('button',{className:'x',textContent:'✕ Cerrar'});close.onclick=()=>d.close();
+ const rat=b.r.length?el('ul',{},...b.r.map(([n,v,u])=>el('li',{},el('b',{textContent:n+': '}),v+' · ',link('ver fuente',u)))):el('p',{},'No he localizado una nota verificable para este libro. Puedes ',link('buscarlo en Goodreads','https://www.goodreads.com/search?q='+encodeURIComponent(b.t+' '+b.a)),'.');
+ const h=el('h3');h.innerHTML=ICON;h.append('Enlace de descarga');
+ const inp=el('input',{type:'url',value:st(b.id).dl||'',placeholder:'Pega aquí el enlace (https://…)'});inp.setAttribute('aria-label','Enlace de descarga');
+ const go=link('Abrir enlace','#');
+ const upd=()=>{const v=inp.value.trim(),ok=/^https?:\/\//i.test(v);go.hidden=!ok;if(ok)go.href=v};
+ inp.oninput=()=>{st(b.id).dl=inp.value.trim();persist();upd()};upd();
+ const url=el('input',{type:'url',placeholder:'Dirección de la imagen (https://…)'});
+ const use=el('button',{textContent:'Usar dirección'}),file=el('input',{type:'file',accept:'image/*'});
+ const setImg=v=>{st(b.id).img=v;persist();render();open_(b)};
+ use.onclick=()=>{if(/^https?:\/\//i.test(url.value.trim()))setImg(url.value.trim())};
+ file.onchange=()=>{const r=new FileReader();r.onload=()=>setImg(r.result);if(file.files[0])r.readAsDataURL(file.files[0])};
+ const change=el('details',{},el('summary',{textContent:'Cambiar portada'}),el('div',{className:'dl'},url,use,file));
+ d.replaceChildren(close,el('div',{className:'top'},el('div',{},...cover(b)),el('div',{},el('h2',{textContent:b.t}),el('div',{className:'mut',textContent:b.a}),...info(b),...votes(b))),change,
+  el('h3',{textContent:'Sinopsis'}),el('p',{textContent:b.s}),el('h3',{textContent:'Biografía del autor'}),el('p',{textContent:b.bio}),el('h3',{textContent:'Valoraciones'}),rat,h,el('div',{className:'dl'},inp,go));
+ if(!d.open)d.showModal();
+}
+document.getElementById('dlg').onclick=e=>{if(e.target.id==='dlg')e.target.close()};
+document.getElementById('q').oninput=render;document.getElementById('sort').onchange=render;
+document.getElementById('save').onclick=()=>{
+ const json=JSON.stringify(S).replace(/</g,'\\u003c');
+ const html=pristine.replace(/(<script type="application\/json" id="saved">)[\s\S]*?(<\/script>)/,(m,a,z)=>a+json+z);
+ const href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+ const a=el('a',{href,download:'club_lectura_dashboard.html'});
+ document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(href),1000);
+};
+render();
+</script></body></html>
