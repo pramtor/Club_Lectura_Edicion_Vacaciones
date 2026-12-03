@@ -35,6 +35,7 @@ summary{cursor:pointer;font-size:13px;color:var(--acc)}
 .form-grid label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600}
 .form-grid label.full{grid-column:1/-1}
 .status{font-size:13px;margin:8px 0;padding:8px 10px;border-radius:8px;background:var(--bg)}
+.cnt{font-weight:400;color:var(--mut);font-size:12px}
 </style></head><body>
 <header>
 <h1>📚 Club de Lectura · Libros candidatos</h1>
@@ -45,7 +46,7 @@ summary{cursor:pointer;font-size:13px;color:var(--acc)}
   <input id="q" type="search" placeholder="Buscar título o autor" aria-label="Buscar">
   <select id="sort" aria-label="Ordenar"></select>
   <button id="addBookBtn" class="primary">➕ Añadir libro y publicar</button>
-  <a href="https://drive.google.com/drive/folders/1bafavzNrojQ3gNmG1JO2h37Ni42mDrvH?usp=drive_link" target="_blank" rel="noopener" style="padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;text-decoration:none;font-weight:500">📁 Contenido Extra</a>
+  <a href="https://drive.google.com/drive/folders/1bafavzNrojQ3gNmG1JO2h37Ni42mDrvH?usp=drive_link" target="_blank" rel="noopener" style="padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;text-decoration:none;font-weight:500">📁 Carpeta compartida (Google Drive)</a>
 </div>
 </header>
 
@@ -57,7 +58,7 @@ summary{cursor:pointer;font-size:13px;color:var(--acc)}
 <dialog id="addDlg">
   <button class="x" id="closeAdd" type="button">✕ Cerrar</button>
   <h2>➕ Incorporar nueva obra al listado</h2>
-  <p class="src">Escribe el título y el autor para buscar automáticamente su ficha (editorial, páginas, ISBN, portada y sinopsis) y guardar la actualización.</p>
+  <p class="src">Escribe el título y el autor para extraer editorial, páginas, ISBN, portada, sinopsis (desde la web de la editorial, máx. 300 car.) y reseña biográfica (desde Wikipedia, máx. 300 car.).</p>
   <div class="dl" style="margin-top:10px">
     <input id="inTitle" type="text" placeholder="Título de la obra (ej. Pedro Páramo)" required>
     <input id="inAuthor" type="text" placeholder="Autor/a (ej. Juan Rulfo)" required>
@@ -72,9 +73,11 @@ summary{cursor:pointer;font-size:13px;color:var(--acc)}
       <label>ISBN <input id="fIsbn" type="text" required></label>
       <label>Fecha de incorporación <input id="fInc" type="date" required></label>
       <label class="full">URL de portada <input id="fImg" type="url" placeholder="https://…"></label>
-      <label class="full">Fuente del dato de páginas <input id="fSrcUrl" type="url" placeholder="https://…"></label>
-      <label class="full">Sinopsis <textarea id="fSyn" rows="3" required></textarea></label>
-      <label class="full">Biografía del autor <textarea id="fBio" rows="2" required></textarea></label>
+      <label>Nombre fuente / editorial <input id="fSrcName" type="text" value="Web editorial / ficha"></label>
+      <label>Enlace página de la obra (editorial) <input id="fSrcUrl" type="url" placeholder="https://…"></label>
+      <label class="full">Sinopsis <span class="cnt" id="synCnt">(0 / 300 caracteres)</span><textarea id="fSyn" rows="3" maxlength="300" required></textarea></label>
+      <label class="full">Biografía del autor <span class="cnt" id="bioCnt">(0 / 300 caracteres)</span><textarea id="fBio" rows="3" maxlength="300" required></textarea></label>
+      <label class="full">Enlace Wikipedia del autor <input id="fWikiUrl" type="url" placeholder="https://es.wikipedia.org/wiki/…"></label>
     </div>
 
     <details style="margin-top:14px;padding:10px;border:1px solid var(--line);border-radius:8px">
@@ -245,8 +248,10 @@ function open_(b){
  use.onclick=()=>{if(/^https?:\/\//i.test(url.value.trim()))setImg(url.value.trim())};
  file.onchange=()=>{const r=new FileReader();r.onload=()=>setImg(r.result);if(file.files[0])r.readAsDataURL(file.files[0])};
  const change=el('details',{},el('summary',{textContent:'Cambiar portada'}),el('div',{className:'dl'},url,use,file));
+ const bioHead=el('h3',{textContent:'Biografía del autor'});
+ if(b.wurl)bioHead.append(' ',el('small',{style:'font-weight:400;font-size:13px'},'(',link('Wikipedia',b.wurl),')'));
  d.replaceChildren(close,el('div',{className:'top'},el('div',{},...cover(b)),el('div',{},...badge,el('h2',{textContent:b.t}),el('div',{className:'mut',textContent:b.a}),...info(b),...votes(b))),change,
-  el('h3',{textContent:'Sinopsis'}),el('p',{textContent:b.s}),el('h3',{textContent:'Biografía del autor'}),el('p',{textContent:b.bio}),el('h3',{textContent:'Valoraciones'}),rat,h,el('div',{className:'dl'},inp,go));
+  el('h3',{textContent:'Sinopsis'}),el('p',{textContent:b.s}),bioHead,el('p',{textContent:b.bio}),el('h3',{textContent:'Valoraciones'}),rat,h,el('div',{className:'dl'},inp,go));
  if(!d.open)d.showModal();
 }
 document.getElementById('dlg').onclick=e=>{if(e.target.id==='dlg')e.target.close()};
@@ -256,6 +261,25 @@ document.getElementById('q').oninput=render;document.getElementById('sort').onch
 const addDlg=document.getElementById('addDlg');
 const stBox=document.getElementById('fetchStatus');
 const showStatus=(msg,isErr)=>{stBox.hidden=false;stBox.textContent=msg;stBox.style.color=isErr?'var(--win)':'var(--ink)'};
+
+/* Recorta un texto limpio a un máximo de caracteres (300) sin partir palabras ni frases */
+function summarizeMax(raw,max=300){
+ if(!raw)return'';
+ const clean=raw.replace(/<[^>]+>/g,' ').replace(/\[[^\]]*\]/g,'').replace(/\s+/g,' ').trim();
+ if(clean.length<=max)return clean;
+ const cut=clean.slice(0,max-1);
+ const lastDot=cut.lastIndexOf('. ');
+ if(lastDot>max*0.55)return cut.slice(0,lastDot+1);
+ const lastSpace=cut.lastIndexOf(' ');
+ return(lastSpace>0?cut.slice(0,lastSpace):cut)+'…';
+}
+
+const updateCounters=()=>{
+ document.getElementById('synCnt').textContent=`(${document.getElementById('fSyn').value.length} / 300 caracteres)`;
+ document.getElementById('bioCnt').textContent=`(${document.getElementById('fBio').value.length} / 300 caracteres)`;
+};
+document.getElementById('fSyn').oninput=updateCounters;
+document.getElementById('fBio').oninput=updateCounters;
 
 try{
  const gh=JSON.parse(localStorage.getItem('clublectura_gh')||'{}');
@@ -267,6 +291,7 @@ document.getElementById('addBookBtn').onclick=()=>{
  document.getElementById('inTitle').value='';
  document.getElementById('inAuthor').value='';
  document.getElementById('fInc').value=new Date().toISOString().slice(0,10);
+ updateCounters();
  stBox.hidden=true;
  try{
   const gh=JSON.parse(localStorage.getItem('clublectura_gh')||'{}');
@@ -277,98 +302,194 @@ document.getElementById('addBookBtn').onclick=()=>{
 document.getElementById('closeAdd').onclick=()=>addDlg.close();
 addDlg.onclick=e=>{if(e.target.id==='addDlg')addDlg.close()};
 
-/* Autocompletar metadatos combinando Open Library + Google Books + Wikipedia ES */
+/* Extrae reseña biográfica (<= 300 car.) y URL de Wikipedia en español */
+async function fetchWikipediaBio(author){
+ if(!author)return{bio:'',url:''};
+ const sUrl=`https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(author)}&format=json&origin=*&srlimit=1`;
+ const sData=await fetch(sUrl).then(r=>r.ok?r.json():null).catch(()=>null);
+ const hit=sData?.query?.search?.[0];
+ if(!hit?.title)return{bio:'',url:''};
+
+ // Obtener extracto limpio en texto plano mediante action=query&prop=extracts (más fiable que REST)
+ const exUrl=`https://es.wikipedia.org/w/api.php?action=query&prop=extracts&exintro=1&explaintext=1&titles=${encodeURIComponent(hit.title)}&format=json&origin=*`;
+ const exData=await fetch(exUrl).then(r=>r.ok?r.json():null).catch(()=>null);
+ const pages=exData?.query?.pages||{};
+ const page=Object.values(pages)[0];
+ const wikiUrl=`https://es.wikipedia.org/wiki/${encodeURIComponent(hit.title.replace(/ /g,'_'))}`;
+ return{
+  bio:summarizeMax(page?.extract||'',300),
+  url:wikiUrl
+ };
+}
+
+/* Busca la ficha en la web de la editorial española mediante proxy CORS y extrae su sinopsis (<= 300 car.) */
+async function fetchEditorialSynopsis(title,author,publisher){
+ const query=`${title} ${author} ${publisher} sinopsis libro`;
+ const ddgUrl=`https://html.duckduckgo.com/html/?q=${encodeURIComponent(query)}`;
+ const proxyRes=await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(ddgUrl)}`).then(r=>r.ok?r.json():null).catch(()=>null);
+ if(!proxyRes?.contents)return null;
+
+ const doc=new DOMParser().parseFromString(proxyRes.contents,'text/html');
+ const anchors=[...doc.querySelectorAll('a.result__a, a.result__url')];
+ const editorialDomains=[
+  'penguinlibros.com','planetadelibros.com','anagrama-ed.es','librosdelasteroide.com',
+  'siruela.com','tusquetseditores.com','seix-barral.es','acantilado.es','alianzaeditorial.es',
+  'catedra.com','alfaguara.com','salamandra.info','edhasa.es','impedimenta.es',
+  'navonaed.com','perifericaeditorial.com','blackiebooks.org','erratanaturae.com',
+  'casadellibro.com','todostuslibros.com'
+ ];
+
+ let bestHref='';
+ let bestName='Web editorial';
+ for(const a of anchors){
+  let rawHref=a.getAttribute('href')||'';
+  if(rawHref.includes('uddg=')){
+   try{rawHref=decodeURIComponent(new URL(rawHref,'https://duckduckgo.com').searchParams.get('uddg')||'')}catch(e){}
+  }
+  const dom=editorialDomains.find(d=>rawHref.includes(d));
+  if(dom){
+   bestHref=rawHref;
+   bestName=dom.replace(/^www\./,'');
+   break;
+  }
+ }
+ if(!bestHref)return null;
+
+ // Descargar la página de la editorial a través del proxy y extraer og:description o meta description
+ const pageRes=await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(bestHref)}`).then(r=>r.ok?r.json():null).catch(()=>null);
+ if(!pageRes?.contents)return{url:bestHref,name:bestName,syn:''};
+ const pDoc=new DOMParser().parseFromString(pageRes.contents,'text/html');
+ const metaDesc=
+  pDoc.querySelector('meta[property="og:description"]')?.getAttribute('content')||
+  pDoc.querySelector('meta[name="description"]')?.getAttribute('content')||
+  pDoc.querySelector('[class*="sinopsis"], [class*="synopsis"], [id*="sinopsis"]')?.textContent||'';
+
+ return{
+  url:bestHref,
+  name:bestName,
+  syn:summarizeMax(metaDesc,300)
+ };
+}
+
+/* Autocompletar los 5 campos combinando Open Library (fields=*), Google Books, Wikipedia y Web Editorial */
 async function autocompleteBook(){
  const t=document.getElementById('inTitle').value.trim();
  const a=document.getElementById('inAuthor').value.trim();
  if(!t&&!a){showStatus('Introduce al menos el título o el autor para buscar los datos.',true);return}
  const btn=document.getElementById('fetchMetaBtn');
  btn.disabled=true;
- showStatus('Buscando ficha bibliográfica en Open Library, Google Books y Wikipedia…');
+ showStatus('Extrayendo editorial, páginas, ISBN, sinopsis de la editorial y reseña de Wikipedia…');
 
  try{
-  const qPlain=encodeURIComponent(`${t} ${a}`.trim());
-  const olParams=new URLSearchParams({limit:'5'});
+  const olParams=new URLSearchParams({
+   limit:'8',
+   fields:'key,title,author_name,publisher,number_of_pages_median,isbn,cover_i,first_sentence,language'
+  });
   if(t)olParams.set('title',t);
   if(a)olParams.set('author',a);
 
-  const [olRes,gbRes,wpRes]=await Promise.allSettled([
-   fetch(`https://openlibrary.org/search.json?${olParams}`).then(r=>r.ok?r.json():null),
-   fetch(`https://www.googleapis.com/books/v1/volumes?q=${qPlain}&maxResults=5`).then(r=>r.ok?r.json():null),
-   a?fetch(`https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(a)}&format=json&origin=*&srlimit=1`).then(r=>r.ok?r.json():null):Promise.resolve(null)
+  const gbQuery=encodeURIComponent(`${t} ${a}`.trim());
+
+  const [olRes,gbEsRes,gbAnyRes,wikiData]=await Promise.all([
+   fetch(`https://openlibrary.org/search.json?${olParams}`).then(r=>r.ok?r.json():null).catch(()=>null),
+   fetch(`https://www.googleapis.com/books/v1/volumes?q=${gbQuery}&langRestrict=es&maxResults=5`).then(r=>r.ok?r.json():null).catch(()=>null),
+   fetch(`https://www.googleapis.com/books/v1/volumes?q=${gbQuery}&maxResults=5`).then(r=>r.ok?r.json():null).catch(()=>null),
+   fetchWikipediaBio(a)
   ]);
 
-  let ed='',pages='',isbn='',img='',syn='',srcUrl='';
+  let ed='',pages='',isbn='',img='',fallbackSyn='',srcUrl='',srcName='Ficha bibliográfica';
 
-  // 1. Extraer datos de Google Books (prioriza resultados en español con descripción/páginas)
-  const gbItems=(gbRes.status==='fulfilled'&&gbRes.value?.items)||[];
-  const gbBest=gbItems.find(x=>x.volumeInfo?.language==='es'&&x.volumeInfo?.description)
-   ||gbItems.find(x=>x.volumeInfo?.language==='es')
-   ||gbItems[0];
-  if(gbBest?.volumeInfo){
-   const v=gbBest.volumeInfo;
+  // 1. Revisar Google Books (priorizando edición en español con editorial y páginas)
+  const allGb=[...(gbEsRes?.items||[]),...(gbAnyRes?.items||[])];
+  for(const item of allGb){
+   const v=item.volumeInfo;
+   if(!v)continue;
    const ids=v.industryIdentifiers||[];
-   isbn=(ids.find(x=>x.type==='ISBN_13')||ids[0])?.identifier||'';
-   ed=v.publisher||'';
-   pages=v.pageCount?String(v.pageCount):'';
-   syn=v.description||'';
-   srcUrl=v.infoLink||'';
-   if(v.imageLinks?.thumbnail){
+   const candIsbn=(ids.find(x=>x.type==='ISBN_13')||ids[0])?.identifier||'';
+   if(!isbn&&candIsbn)isbn=candIsbn;
+   if(!ed&&v.publisher)ed=v.publisher;
+   if(!pages&&v.pageCount)pages=String(v.pageCount);
+   if(!fallbackSyn&&v.description)fallbackSyn=v.description;
+   if(!srcUrl&&v.infoLink){srcUrl=v.infoLink;srcName='Google Books'}
+   if(!img&&v.imageLinks?.thumbnail){
     img=v.imageLinks.thumbnail.replace(/^http:/,'https:').replace('&edge=curl','');
    }
+   if(ed&&pages&&isbn&&fallbackSyn)break;
   }
 
-  // 2. Completar huecos con Open Library (muy fiable para ISBN, editorial, páginas y portada)
-  const olDocs=(olRes.status==='fulfilled'&&olRes.value?.docs)||[];
-  const olBest=olDocs.find(d=>d.isbn?.length&&d.number_of_pages_median)||olDocs[0];
-  if(olBest){
-   if(!isbn&&olBest.isbn?.length){
-    isbn=olBest.isbn.find(x=>x.length===13)||olBest.isbn[0];
+  // 2. Revisar Open Library (con fields explícitos devuelve publisher, number_of_pages_median e isbn)
+  const olDocs=olRes?.docs||[];
+  for(const d of olDocs){
+   if(!isbn&&d.isbn?.length){
+    isbn=d.isbn.find(x=>x.startsWith('97884'))||d.isbn.find(x=>x.length===13)||d.isbn[0];
    }
-   if(!ed&&olBest.publisher?.length)ed=olBest.publisher[0];
-   if(!pages&&olBest.number_of_pages_median)pages=String(olBest.number_of_pages_median);
+   if(!ed&&d.publisher?.length)ed=d.publisher[0];
+   if(!pages&&d.number_of_pages_median)pages=String(d.number_of_pages_median);
+   if(!fallbackSyn&&d.first_sentence){
+    fallbackSyn=Array.isArray(d.first_sentence)?d.first_sentence[0]:d.first_sentence;
+   }
    if(!img){
-    if(olBest.cover_i)img=`https://covers.openlibrary.org/b/id/${olBest.cover_i}-L.jpg`;
+    if(d.cover_i)img=`https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`;
     else if(isbn)img=`https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg`;
    }
-   if(!srcUrl&&olBest.key)srcUrl=`https://openlibrary.org${olBest.key}`;
+   if(!srcUrl&&d.key){srcUrl=`https://openlibrary.org${d.key}`;srcName='Open Library'}
+   if(ed&&pages&&isbn)break;
   }
+
+  // 3. Si tenemos ISBN pero siguen faltando páginas o editorial, consultar el endpoint exacto /isbn/{isbn}.json
+  if(isbn&&(!pages||!ed)){
+   const isbnData=await fetch(`https://openlibrary.org/isbn/${encodeURIComponent(isbn)}.json`).then(r=>r.ok?r.json():null).catch(()=>null);
+   if(isbnData){
+    if(!pages&&isbnData.number_of_pages)pages=String(isbnData.number_of_pages);
+    if(!ed&&isbnData.publishers?.length)ed=isbnData.publishers[0];
+   }
+  }
+
+  // 4. Extraer sinopsis de la página de la obra en la web de la editorial (máx. 300 car.)
+  const edPage=await fetchEditorialSynopsis(t,a,ed);
+  let finalSyn=edPage?.syn||summarizeMax(fallbackSyn,300);
+  if(edPage?.url){
+   srcUrl=edPage.url;
+   srcName=edPage.name;
+  }
+
   if(!img&&isbn)img=`https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg`;
   if(!srcUrl)srcUrl=`https://www.goodreads.com/search?q=${encodeURIComponent(`${t} ${a}`.trim())}`;
 
-  // 3. Buscar biografía del autor en Wikipedia en español mediante búsqueda abierta
-  let bio='';
-  const wpHit=wpRes.status==='fulfilled'&&wpRes.value?.query?.search?.[0];
-  if(wpHit?.title){
-   const sum=await fetch(`https://es.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wpHit.title)}`).then(r=>r.ok?r.json():null).catch(()=>null);
-   if(sum?.extract)bio=sum.extract;
-  }
-
-  // Volcar los resultados encontrados en el formulario
+  // Volcar en el formulario
   if(ed)document.getElementById('fEd').value=ed;
   if(pages)document.getElementById('fPages').value=pages;
   if(isbn)document.getElementById('fIsbn').value=isbn;
   if(img)document.getElementById('fImg').value=img;
+  if(srcName)document.getElementById('fSrcName').value=srcName;
   if(srcUrl)document.getElementById('fSrcUrl').value=srcUrl;
-  if(syn)document.getElementById('fSyn').value=syn;
-  if(bio)document.getElementById('fBio').value=bio;
+  if(finalSyn)document.getElementById('fSyn').value=finalSyn;
+  if(wikiData.bio)document.getElementById('fBio').value=wikiData.bio;
+  if(wikiData.url)document.getElementById('fWikiUrl').value=wikiData.url;
+  updateCounters();
 
-  const foundAny=Boolean(ed||pages||isbn||syn||bio);
-  showStatus(
-   foundAny
-    ?'✅ Ficha autocompletada. Revisa o ajusta cualquier campo antes de guardar.'
-    :'⚠️ No se encontraron datos automáticos para esa búsqueda. Puedes rellenar los campos manualmente.',
-   !foundAny
-  );
+  const missing=[];
+  if(!ed)missing.push('editorial');
+  if(!pages)missing.push('páginas');
+  if(!isbn)missing.push('ISBN');
+  if(!finalSyn)missing.push('sinopsis');
+  if(!wikiData.bio)missing.push('biografía');
+
+  if(missing.length===0){
+   showStatus('✅ Todos los campos extraídos correctamente (sinopsis y biografía ajustadas a ≤ 300 caracteres).');
+  }else if(missing.length<5){
+   showStatus(`⚠️ Ficha parcialmente completada. Revisa manualmente: ${missing.join(', ')}.`,true);
+  }else{
+   showStatus('⚠️ No se encontraron coincidencias automáticas para ese título/autor. Complétalo manualmente.',true);
+  }
  }catch(err){
-  showStatus('⚠️ No se pudo conectar con los catálogos externos. Rellena los campos manualmente.',true);
+  showStatus('⚠️ Error al consultar los servicios externos. Rellena los campos manualmente.',true);
  }finally{
   btn.disabled=false;
  }
 }
 
 document.getElementById('fetchMetaBtn').onclick=autocompleteBook;
-// También dispara el autocompletado al pulsar Enter dentro de los campos de título o autor
 ['inTitle','inAuthor'].forEach(id=>{
  document.getElementById(id).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();autocompleteBook()}};
 });
@@ -419,18 +540,23 @@ document.getElementById('addForm').onsubmit=async(e)=>{
  const a=document.getElementById('inAuthor').value.trim();
  const id=a.split(/\s+/).pop().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'')+'_'+Date.now().toString(36).slice(-3);
 
+ const srcName=document.getElementById('fSrcName').value.trim()||'Web editorial';
+ const srcUrl=document.getElementById('fSrcUrl').value.trim()||`https://www.goodreads.com/search?q=${encodeURIComponent(t+' '+a)}`;
+ const wikiUrl=document.getElementById('fWikiUrl').value.trim();
+
  const newBook={
   id,
   inc:document.getElementById('fInc').value,
   img:document.getElementById('fImg').value.trim()||null,
-  isrc:'Ficha incorporada automáticamente',
+  isrc:srcName,
   t,a,
   ed:document.getElementById('fEd').value.trim(),
   isbn:document.getElementById('fIsbn').value.trim(),
   p:Number(document.getElementById('fPages').value)||0,
-  ps:['Fuente ficha',document.getElementById('fSrcUrl').value.trim()||`https://www.goodreads.com/search?q=${encodeURIComponent(t+' '+a)}`],
-  s:document.getElementById('fSyn').value.trim(),
-  bio:document.getElementById('fBio').value.trim(),
+  ps:[srcName,srcUrl],
+  s:summarizeMax(document.getElementById('fSyn').value.trim(),300),
+  bio:summarizeMax(document.getElementById('fBio').value.trim(),300),
+  ...(wikiUrl?{wurl:wikiUrl}:{}),
   r:[]
  };
  SESSIONS.forEach(sess=>{newBook[sess.key]=null});
