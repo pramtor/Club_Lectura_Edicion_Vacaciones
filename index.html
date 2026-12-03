@@ -237,8 +237,8 @@ function open_(b){
  const badge=win?[el('div',{className:'badge-win',style:'margin-bottom:8px',textContent:'🏆 Libro elegido en la sesión'})]:[];
  const close=el('button',{className:'x',textContent:'✕ Cerrar'});close.onclick=()=>d.close();
  const rat=b.r.length?el('ul',{},...b.r.map(([n,v,u])=>el('li',{},el('b',{textContent:n+': '}),v+' · ',link('ver fuente',u)))):el('p',{},'No he localizado una nota verificable para este libro. Puedes ',link('buscarlo en Goodreads','https://www.goodreads.com/search?q='+encodeURIComponent(b.t+' '+b.a)),'.');
- const h=el('h3');h.innerHTML=ICON;h.append('Enlace de descarga');
- const inp=el('input',{type:'url',value:st(b.id).dl||'',placeholder:'Pega aquí el enlace (https://…)'});inp.setAttribute('aria-label','Enlace de descarga');
+// const h=el('h3');h.innerHTML=ICON;h.append('Enlace de descarga');
+// const inp=el('input',{type:'url',value:st(b.id).dl||'',placeholder:'Pega aquí el enlace (https://…)'});inp.setAttribute('aria-label','Enlace de descarga');
  const go=link('Abrir enlace','#');
  const upd=()=>{const v=inp.value.trim(),ok=/^https?:\/\//i.test(v);go.hidden=!ok;if(ok)go.href=v};
  inp.oninput=()=>{st(b.id).dl=inp.value.trim();persist();upd()};upd();
