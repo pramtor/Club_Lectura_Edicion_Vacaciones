@@ -10,7 +10,7 @@ h1,h2,h3{font-family:Georgia,serif;margin:0 0 6px;line-height:1.25}
 input,select,button,textarea{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
 button{cursor:pointer}
 button.primary{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:600}
-button.primary:disabled{opacity:.6;cursor:wait}
+button:disabled{opacity:.6;cursor:wait}
 #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:18px}
 .card{background:var(--card);border:2px solid transparent;border-radius:14px;padding:16px;cursor:pointer;display:flex;flex-direction:column;gap:8px;transition:transform .15s}
 .card:hover,.card:focus-visible{transform:translateY(-3px);box-shadow:0 8px 22px #0000001a}
@@ -45,7 +45,7 @@ summary{cursor:pointer;font-size:13px;color:var(--acc)}
   <input id="q" type="search" placeholder="Buscar título o autor" aria-label="Buscar">
   <select id="sort" aria-label="Ordenar"></select>
   <button id="addBookBtn" class="primary">➕ Añadir libro y publicar</button>
-  <a href="https://drive.google.com/drive/folders/1bafavzNrojQ3gNmG1JO2h37Ni42mDrvH?usp=drive_link" target="_blank" rel="noopener" style="padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;text-decoration:none;font-weight:500">📁 Carpeta compartida (Google Drive)</a>
+  <a href="https://drive.google.com/drive/folders/1bafavzNrojQ3gNmG1JO2h37Ni42mDrvH?usp=drive_link" target="_blank" rel="noopener" style="padding:8px 12px;border:1px solid var(--line);border-radius:8px;background:#fff;text-decoration:none;font-weight:500">📁 Contenido Extra</a>
 </div>
 </header>
 
@@ -54,7 +54,6 @@ summary{cursor:pointer;font-size:13px;color:var(--acc)}
 
 <dialog id="dlg"></dialog>
 
-<!-- Ventana emergente para añadir obra y publicar -->
 <dialog id="addDlg">
   <button class="x" id="closeAdd" type="button">✕ Cerrar</button>
   <h2>➕ Incorporar nueva obra al listado</h2>
@@ -100,13 +99,11 @@ summary{cursor:pointer;font-size:13px;color:var(--acc)}
 <script>
 const PL='https://proassetspdlcom.cdnstatics2.com/usuaris/libros/thumbs/';
 const q=(n,u)=>['Quelibroleo',n,u],cdl=(n,u)=>['Casa del Libro',n,u];
-/* Sesiones ordenadas cronológicamente; al añadir futuras sesiones aquí, todo (desplegable, barras, acumulado y libro elegido) se actualiza solo */
 const SESSIONS=[
  {key:'d',date:'3/12/2025',att:13},
  {key:'j',date:'1/7/2026',att:14},
  {key:'k',date:'2/12/2026',att:12}
 ];
-/* inc: fecha de incorporación al listado en formato AAAA-MM-DD (o null si no consta) */
 const B=[
 {id:'towles',inc:'2025-12-03',img:'https://www.penguinlibros.com/cl/6157453-large_default/un-caballero-en-moscu.webp',isrc:'Penguin Libros (web del grupo editorial de Salamandra)',t:'Un caballero en Moscú',a:'Amor Towles',ed:'Salamandra',isbn:'9788419456939',p:512,d:2,j:2,k:null,
 ps:['Casa del Libro','https://latam.casadellibro.com/libro-un-caballero-en-moscu/9788419456939/16561871'],
@@ -260,7 +257,6 @@ const addDlg=document.getElementById('addDlg');
 const stBox=document.getElementById('fetchStatus');
 const showStatus=(msg,isErr)=>{stBox.hidden=false;stBox.textContent=msg;stBox.style.color=isErr?'var(--win)':'var(--ink)'};
 
-// Cargar configuración de GitHub guardada en localStorage
 try{
  const gh=JSON.parse(localStorage.getItem('clublectura_gh')||'{}');
  ['ghOwner','ghRepo','ghPath','ghBranch','ghToken'].forEach(k=>{if(gh[k])document.getElementById(k).value=gh[k]});
@@ -272,7 +268,6 @@ document.getElementById('addBookBtn').onclick=()=>{
  document.getElementById('inAuthor').value='';
  document.getElementById('fInc').value=new Date().toISOString().slice(0,10);
  stBox.hidden=true;
- // Restaurar valores de GitHub tras reset()
  try{
   const gh=JSON.parse(localStorage.getItem('clublectura_gh')||'{}');
   ['ghOwner','ghRepo','ghPath','ghBranch','ghToken'].forEach(k=>{if(gh[k])document.getElementById(k).value=gh[k]});
@@ -282,44 +277,104 @@ document.getElementById('addBookBtn').onclick=()=>{
 document.getElementById('closeAdd').onclick=()=>addDlg.close();
 addDlg.onclick=e=>{if(e.target.id==='addDlg')addDlg.close()};
 
-// Autocompletar metadatos desde Google Books + Wikipedia (biografía)
-document.getElementById('fetchMetaBtn').onclick=async()=>{
+/* Autocompletar metadatos combinando Open Library + Google Books + Wikipedia ES */
+async function autocompleteBook(){
  const t=document.getElementById('inTitle').value.trim();
  const a=document.getElementById('inAuthor').value.trim();
- if(!t||!a){showStatus('Introduce primero el título y el autor para buscar los datos.',true);return}
- showStatus('Buscando ficha bibliográfica y biografía del autor…');
+ if(!t&&!a){showStatus('Introduce al menos el título o el autor para buscar los datos.',true);return}
+ const btn=document.getElementById('fetchMetaBtn');
+ btn.disabled=true;
+ showStatus('Buscando ficha bibliográfica en Open Library, Google Books y Wikipedia…');
+
  try{
-  const qStr=encodeURIComponent(`intitle:${t} inauthor:${a}`);
-  const gbRes=await fetch(`https://www.googleapis.com/books/v1/volumes?q=${qStr}&langRestrict=es&maxResults=3`).then(r=>r.json());
-  const item=(gbRes.items||[])[0]?.volumeInfo;
-  if(item){
-   const isbns=item.industryIdentifiers||[];
-   const isbn13=isbns.find(x=>x.type==='ISBN_13')?.identifier||isbns[0]?.identifier||'';
-   document.getElementById('fEd').value=item.publisher||'';
-   document.getElementById('fPages').value=item.pageCount||'';
-   document.getElementById('fIsbn').value=isbn13;
-   document.getElementById('fSyn').value=item.description||'';
-   document.getElementById('fSrcUrl').value=item.infoLink||`https://www.goodreads.com/search?q=${encodeURIComponent(t+' '+a)}`;
-   if(item.imageLinks?.thumbnail){
-    document.getElementById('fImg').value=item.imageLinks.thumbnail.replace(/^http:/,'https:').replace('&edge=curl','');
-   }else if(isbn13){
-    document.getElementById('fImg').value=`https://covers.openlibrary.org/b/isbn/${isbn13}-L.jpg`;
+  const qPlain=encodeURIComponent(`${t} ${a}`.trim());
+  const olParams=new URLSearchParams({limit:'5'});
+  if(t)olParams.set('title',t);
+  if(a)olParams.set('author',a);
+
+  const [olRes,gbRes,wpRes]=await Promise.allSettled([
+   fetch(`https://openlibrary.org/search.json?${olParams}`).then(r=>r.ok?r.json():null),
+   fetch(`https://www.googleapis.com/books/v1/volumes?q=${qPlain}&maxResults=5`).then(r=>r.ok?r.json():null),
+   a?fetch(`https://es.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(a)}&format=json&origin=*&srlimit=1`).then(r=>r.ok?r.json():null):Promise.resolve(null)
+  ]);
+
+  let ed='',pages='',isbn='',img='',syn='',srcUrl='';
+
+  // 1. Extraer datos de Google Books (prioriza resultados en español con descripción/páginas)
+  const gbItems=(gbRes.status==='fulfilled'&&gbRes.value?.items)||[];
+  const gbBest=gbItems.find(x=>x.volumeInfo?.language==='es'&&x.volumeInfo?.description)
+   ||gbItems.find(x=>x.volumeInfo?.language==='es')
+   ||gbItems[0];
+  if(gbBest?.volumeInfo){
+   const v=gbBest.volumeInfo;
+   const ids=v.industryIdentifiers||[];
+   isbn=(ids.find(x=>x.type==='ISBN_13')||ids[0])?.identifier||'';
+   ed=v.publisher||'';
+   pages=v.pageCount?String(v.pageCount):'';
+   syn=v.description||'';
+   srcUrl=v.infoLink||'';
+   if(v.imageLinks?.thumbnail){
+    img=v.imageLinks.thumbnail.replace(/^http:/,'https:').replace('&edge=curl','');
    }
   }
-  // Buscar resumen biográfico del autor en Wikipedia en español
-  const wpRes=await fetch(`https://es.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(a)}`).then(r=>r.ok?r.json():null);
-  if(wpRes?.extract){
-   document.getElementById('fBio').value=wpRes.extract;
+
+  // 2. Completar huecos con Open Library (muy fiable para ISBN, editorial, páginas y portada)
+  const olDocs=(olRes.status==='fulfilled'&&olRes.value?.docs)||[];
+  const olBest=olDocs.find(d=>d.isbn?.length&&d.number_of_pages_median)||olDocs[0];
+  if(olBest){
+   if(!isbn&&olBest.isbn?.length){
+    isbn=olBest.isbn.find(x=>x.length===13)||olBest.isbn[0];
+   }
+   if(!ed&&olBest.publisher?.length)ed=olBest.publisher[0];
+   if(!pages&&olBest.number_of_pages_median)pages=String(olBest.number_of_pages_median);
+   if(!img){
+    if(olBest.cover_i)img=`https://covers.openlibrary.org/b/id/${olBest.cover_i}-L.jpg`;
+    else if(isbn)img=`https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg`;
+   }
+   if(!srcUrl&&olBest.key)srcUrl=`https://openlibrary.org${olBest.key}`;
   }
-  showStatus(item?'Datos cargados. Revisa o ajusta cualquier campo antes de guardar.':'No se encontró coincidencia exacta; completa los campos manualmente.',!item);
+  if(!img&&isbn)img=`https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg`;
+  if(!srcUrl)srcUrl=`https://www.goodreads.com/search?q=${encodeURIComponent(`${t} ${a}`.trim())}`;
+
+  // 3. Buscar biografía del autor en Wikipedia en español mediante búsqueda abierta
+  let bio='';
+  const wpHit=wpRes.status==='fulfilled'&&wpRes.value?.query?.search?.[0];
+  if(wpHit?.title){
+   const sum=await fetch(`https://es.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(wpHit.title)}`).then(r=>r.ok?r.json():null).catch(()=>null);
+   if(sum?.extract)bio=sum.extract;
+  }
+
+  // Volcar los resultados encontrados en el formulario
+  if(ed)document.getElementById('fEd').value=ed;
+  if(pages)document.getElementById('fPages').value=pages;
+  if(isbn)document.getElementById('fIsbn').value=isbn;
+  if(img)document.getElementById('fImg').value=img;
+  if(srcUrl)document.getElementById('fSrcUrl').value=srcUrl;
+  if(syn)document.getElementById('fSyn').value=syn;
+  if(bio)document.getElementById('fBio').value=bio;
+
+  const foundAny=Boolean(ed||pages||isbn||syn||bio);
+  showStatus(
+   foundAny
+    ?'✅ Ficha autocompletada. Revisa o ajusta cualquier campo antes de guardar.'
+    :'⚠️ No se encontraron datos automáticos para esa búsqueda. Puedes rellenar los campos manualmente.',
+   !foundAny
+  );
  }catch(err){
-  showStatus('Error al consultar los servicios externos. Puedes rellenar los campos manualmente.',true);
+  showStatus('⚠️ No se pudo conectar con los catálogos externos. Rellena los campos manualmente.',true);
+ }finally{
+  btn.disabled=false;
  }
-};
+}
+
+document.getElementById('fetchMetaBtn').onclick=autocompleteBook;
+// También dispara el autocompletado al pulsar Enter dentro de los campos de título o autor
+['inTitle','inAuthor'].forEach(id=>{
+ document.getElementById(id).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();autocompleteBook()}};
+});
 
 function buildUpdatedHTML(){
  const json=JSON.stringify(S).replace(/</g,'\\u003c');
- // Serializar el array B actualizado dentro del código fuente pristine
  const bJson=JSON.stringify(B,null,1).replace(/</g,'\\u003c');
  return pristine
   .replace(/(const B=)\[[\s\S]*?\n\];/,`$1${bJson};`)
@@ -338,12 +393,10 @@ async function pushToGitHub(htmlContent,commitMsg){
  const apiUrl=`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${path.split('/').map(encodeURIComponent).join('/')}`;
  const headers={Authorization:`Bearer ${token}`,Accept:'application/vnd.github+json','Content-Type':'application/json'};
 
- // Obtener el SHA actual del archivo si ya existe en el repositorio
  let sha;
  const getRes=await fetch(`${apiUrl}?ref=${encodeURIComponent(branch)}`,{headers});
  if(getRes.ok){const data=await getRes.json();sha=data.sha}
 
- // Codificar UTF-8 a Base64 de forma segura
  const bytes=new TextEncoder().encode(htmlContent);
  let bin='';bytes.forEach(b=>bin+=String.fromCharCode(b));
  const contentB64=btoa(bin);
@@ -380,7 +433,6 @@ document.getElementById('addForm').onsubmit=async(e)=>{
   bio:document.getElementById('fBio').value.trim(),
   r:[]
  };
- // Inicializar todas las sesiones existentes a null para el nuevo libro
  SESSIONS.forEach(sess=>{newBook[sess.key]=null});
  B.push(newBook);
  render();
@@ -389,13 +441,11 @@ document.getElementById('addForm').onsubmit=async(e)=>{
  btn.disabled=true;
  const updatedHtml=buildUpdatedHTML();
 
- // 1. Descargar copia local actualizada
  const href=URL.createObjectURL(new Blob([updatedHtml],{type:'text/html'}));
  const linkEl=el('a',{href,download:'club_lectura_dashboard.html'});
  document.body.append(linkEl);linkEl.click();linkEl.remove();
  setTimeout(()=>URL.revokeObjectURL(href),1000);
 
- // 2. Publicar en GitHub si se han configurado credenciales
  try{
   const ghRes=await pushToGitHub(updatedHtml,`feat: incorporar «${t}» de ${a} al listado`);
   if(ghRes){
