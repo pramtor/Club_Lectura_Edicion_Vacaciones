@@ -33,7 +33,7 @@ summary{cursor:pointer;font-size:13px;color:var(--acc)}
 <p class="src">Votos: 3/12/2025 (13 asistentes), 1/7/2026 (14 asistentes) y 2/12/2026 (12 asistentes); cada persona elige 2 títulos. En esas votaciones participaron además otros libros que no figuran aquí. «No consta» significa que no hay dato de ese libro en la sesión.</p>
 <p class="src">Solo participan en las votaciones los asistentes a la sesión del club de lectura.</p> 
 <div class="tools"><input id="q" type="search" placeholder="Buscar título o autor" aria-label="Buscar">
-<select id="sort" aria-label="Ordenar"><option value="k">Votos 2/12/2026</option><option value="t">Votos acumulados</option><option value="j">Votos 1/7/2026</option><option value="d">Votos 3/12/2025</option><option value="p">Número de páginas</option><option value="n">Título</option></select>
+<select id="sort" aria-label="Ordenar"><option value="k">Votos 2/12/2026</option><option value="t">Votos acumulados</option><option value="j">Votos 1/7/2026</option><option value="d">Votos 3/12/2025</option><option value="ir">Incorporación (más recientes)</option><option value="ia">Incorporación (más antiguos)</option><option value="p">Número de páginas</option><option value="n">Título</option></select>
 <button id="save">💾 Guardar copia con mis cambios</button></div>
 </header>
 <main><div id="grid"></div></main>
@@ -43,114 +43,42 @@ summary{cursor:pointer;font-size:13px;color:var(--acc)}
 <script>
 const PL='https://proassetspdlcom.cdnstatics2.com/usuaris/libros/thumbs/';
 const q=(n,u)=>['Quelibroleo',n,u],cdl=(n,u)=>['Casa del Libro',n,u];
+/* inc: fecha de incorporación al listado en formato AAAA-MM-DD (o null si no consta) */
 const B=[
-{id:'towles',img:'https://www.penguinlibros.com/cl/6157453-large_default/un-caballero-en-moscu.webp',isrc:'Penguin Libros (web del grupo editorial de Salamandra)',t:'Un caballero en Moscú',a:'Amor Towles',ed:'Salamandra',isbn:'9788419456939',p:512,d:2,j:2,k:null,
+{id:'towles',inc:'2025-12-03',img:'https://www.penguinlibros.com/cl/6157453-large_default/un-caballero-en-moscu.webp',isrc:'Penguin Libros (web del grupo editorial de Salamandra)',t:'Un caballero en Moscú',a:'Amor Towles',ed:'Salamandra',isbn:'9788419456939',p:512,d:2,j:2,k:null,
 ps:['Casa del Libro','https://latam.casadellibro.com/libro-un-caballero-en-moscu/9788419456939/16561871'],
 s:'En 1922, un tribunal bolchevique condena al conde Aleksandr Rostov a vivir encerrado en el hotel Metropol de Moscú. Desde allí, durante décadas, construye una vida plena mientras fuera cambia la historia de Rusia.',
 bio:'Nacido en Boston en 1964, estudió en Yale y Stanford. Trabajó más de veinte años en el sector financiero antes de dedicarse por completo a escribir. Es autor de Normas de cortesía y La autopista Lincoln.',
 r:[['Goodreads','4,31 / 5 (719.891 valoraciones de la obra)','https://goodreads.com/book/show/42069120'],q('8,46 / 10 (113 votos)','https://quelibroleo.com/web/public/un-caballero-en-moscu'),cdl('4,5 / 5 (89 reseñas, ficha del eBook)','https://www.casadellibro.com.co/ebook-un-caballero-en-moscu-ebook/9788417384296/7567081')]},
-{id:'angelou',img:'https://librosdelasteroide.com/images/books/180.jpg',isrc:'Libros del Asteroide (web editorial)',t:'Yo sé por qué canta el pájaro enjaulado',a:'Maya Angelou',ed:'Libros del Asteroide',isbn:'9788416213665',p:352,d:2,j:1,k:2,
+{id:'angelou',inc:'2025-12-03',img:'https://librosdelasteroide.com/images/books/180.jpg',isrc:'Libros del Asteroide (web editorial)',t:'Yo sé por qué canta el pájaro enjaulado',a:'Maya Angelou',ed:'Libros del Asteroide',isbn:'9788416213665',p:352,d:2,j:1,k:2,
 ps:['Libros del Asteroide (web editorial)','https://librosdelasteroide.com/libro/yo-se-por-que-canta-el-pajaro-enjaulado'],
 s:'Primer volumen autobiográfico de la autora: su infancia en un pueblo de Arkansas, criada por su abuela, y sus años en San Luis y California, marcados por el racismo y el trauma, hasta convertirse en una joven independiente.',
 bio:'Escritora, poeta y activista estadounidense (1928-2014). Participó en el movimiento por los derechos civiles junto a Martin Luther King y Malcolm X. Su serie autobiográfica, iniciada en 1969, es la parte más reconocida de su obra, junto con su poesía.',
 r:[['Goodreads','4,30 / 5 (601.877 valoraciones; edición en inglés)','https://www.goodreads.com/book/show/5081331'],q('7 / 10 (16 votos)','https://quelibroleo.com/yo-se-por-que-canta-el-pajaro-enjaulado'),['Lecturalia','4 / 10 (solo 1 voto)','https://www.lecturalia.com/libro/108698/yo-se-por-que-canta-el-pajaro-enjaulado']]},
-{id:'nafisi',img:'https://imagessl1.casadellibro.com/a/l/s5/71/9788415945871.webp',isrc:'Casa del Libro (librería)',t:'Leer Lolita en Teherán',a:'Azar Nafisi',ed:'Duomo Ediciones',isbn:'9788415945871',p:480,d:null,j:2,k:null,
+{id:'nafisi',inc:'2026-07-01',img:'https://imagessl1.casadellibro.com/a/l/s5/71/9788415945871.webp',isrc:'Casa del Libro (librería)',t:'Leer Lolita en Teherán',a:'Azar Nafisi',ed:'Duomo Ediciones',isbn:'9788415945871',p:480,d:null,j:2,k:null,
 ps:['Casa del Libro','https://www.casadellibro.com/libro-leer-lolita-en-teheran/9788415945871/2377194'],
 s:'Memorias de una profesora de literatura que, durante dos años, reúne en secreto en su casa de Teherán a siete alumnas para leer obras prohibidas de Nabokov, Austen, James o Fitzgerald. La lectura se entrelaza con sus vidas.',
 bio:'Escritora y profesora de literatura nacida en Teherán. Enseñó en la universidad de esa ciudad, de la que fue apartada por negarse a llevar el velo, y después se estableció en Estados Unidos. También ha publicado Cosas que he callado.',
 r:[['Goodreads','3,66 / 5 (141.489 valoraciones de la obra, con su título en inglés)','https://www.goodreads.com/author/show/5151'],q('7,94 / 10 (16 votos; ficha de la edición de El Aleph, 2008)','https://quelibroleo.com/leer-lolita-en-teheran')]},
-{id:'perucho',img:'https://imagessl4.casadellibro.com/a/l/s5/94/9788435009294.webp',isrc:'Casa del Libro (librería)',t:'Las historias naturales',a:'Juan Perucho',ed:'Edhasa (2003)',isbn:'9788435009294',p:288,d:3,j:4,k:null,
+{id:'perucho',inc:'2025-12-03',img:'https://imagessl4.casadellibro.com/a/l/s5/94/9788435009294.webp',isrc:'Casa del Libro (librería)',t:'Las historias naturales',a:'Juan Perucho',ed:'Edhasa (2003)',isbn:'9788435009294',p:288,d:3,j:4,k:null,
 ps:['Casa del Libro','https://latam.casadellibro.com/libro-las-historias-naturales/9788435009294/917717'],
 s:'En plena guerra carlista, el naturalista ilustrado Antonio de Montpalau viaja para ayudar a un pueblo aterrorizado por un vampiro. Mezcla de novela histórica y fantástica, con humor y erudición.',
 bio:'Joan (Juan) Perucho (Barcelona, 1920-2003) fue juez, escritor, poeta y crítico. Es una figura destacada de la literatura fantástica en España. En 2002 recibió el Premio Nacional de las Letras Españolas.',
 r:[['Goodreads','3,51 / 5 (284 valoraciones de la obra, listada como «Natural History»)','https://www.goodreads.com/author/show/970655']]},
-{id:'murakami',t:'Tokio blues (Norwegian Wood)',a:'Haruki Murakami',ed:'Tusquets (MaxiTusquets)',isbn:'9788483835043',p:384,d:4,j:3,k:5,
+{id:'murakami',inc:'2025-12-03',t:'Tokio blues (Norwegian Wood)',a:'Haruki Murakami',ed:'Tusquets (MaxiTusquets)',isbn:'9788483835043',p:384,d:4,j:3,k:5,
 img:PL+'b82f71d7-afe7-4b5d-a4fb-3fa2f9b0089a/d_295_510/tokio-blues-norwegian-wood_9788483835043.webp',
 ps:['Planeta de Libros (web editorial)','https://www.planetadelibros.com/libro-tokio-blues/89962'],
 s:'Al escuchar una canción de los Beatles, Toru Watanabe recuerda su juventud en el Tokio de finales de los sesenta: la pérdida, el primer amor y el difícil paso a la madurez.',
 bio:'Nacido en Kioto en 1949, es uno de los autores japoneses más leídos del mundo. Entre sus obras están Crónica del pájaro que da cuerda al mundo, 1Q84 y La ciudad y sus muros inciertos. Ha recibido, entre otros, los premios Franz Kafka y Jerusalén.',
 r:[['Goodreads','3,98 / 5 (783.367 valoraciones de la obra, listada como «Norwegian Wood»)','https://www.goodreads.com/author/list/3354.Haruki_Murakami'],q('7,49 / 10 (1.689 votos; dato mostrado en el listado de críticas de un usuario)','https://quelibroleo.com/usuarios/41719/criticas'),cdl('4,5 / 5 (37 reseñas, edición Andanzas)','https://latam.casadellibro.com/libro-tokio-blues/9788483103074/1033873')]},
-{id:'vallejo',img:'https://www.siruela.com/libros/grandes/9788417860790_L38_04_l.png',isrc:'Siruela (web editorial)',t:'El infinito en un junco',a:'Irene Vallejo',ed:'Siruela',isbn:'9788417860790',p:452,d:null,j:2,k:null,
+{id:'vallejo',inc:'2026-07-01',img:'https://www.siruela.com/libros/grandes/9788417860790_L38_04_l.png',isrc:'Siruela (web editorial)',t:'El infinito en un junco',a:'Irene Vallejo',ed:'Siruela',isbn:'9788417860790',p:452,d:null,j:2,k:null,
 ps:['Siruela (web editorial)','https://www.siruela.com/catalogo.php?id_libro=3939'],
 s:'Ensayo sobre la invención de los libros en el mundo antiguo. Un viaje por Grecia y Roma, desde el papiro hasta el códice, que enlaza la historia con experiencias personales y con el presente.',
 bio:'Nacida en Zaragoza en 1979, es filóloga clásica y doctora por las universidades de Zaragoza y Florencia. Escritora y columnista, obtuvo el Premio Nacional de Ensayo 2020 por este libro.',
 r:[['Goodreads','4,23 / 5 (28.568 valoraciones de la obra)','https://www.goodreads.com/work/quotes/72821862-el-infinito-en-un-junco-la-invenci-n-de-los-libros-en-el-mundo-antiguo?page=3'],q('8,08 / 10 (167 votos)','https://quelibroleo.com/el-infinito-en-un-junco-la-invencion-de-los-libros-del-mundo-antiguo'),cdl('4,5 / 5 (147 reseñas)','https://www.casadellibro.com.co/libro-el-infinito-en-un-junco/9788417860790/9963976')]},
-{id:'molina',t:'El verano de Cervantes',a:'Antonio Muñoz Molina',ed:'Seix Barral',isbn:'9788432244988',p:448,d:null,j:4,k:3,
+{id:'molina',inc:'2026-07-01',t:'El verano de Cervantes',a:'Antonio Muñoz Molina',ed:'Seix Barral',isbn:'9788432244988',p:448,d:null,j:4,k:3,
 img:PL+'075084d8-32dd-45e9-b452-9778a12b2405/d_1200_1200/portada_el-verano-de-cervantes_antonio-munoz-molina_202505091520.webp',
 ps:['Planeta de Libros (web editorial)','https://www.planetadelibros.com/libro-el-verano-de-cervantes/417612'],
 s:'Fruto de toda una vida leyendo el Quijote, el autor combina recuerdos de infancia y primeras lecturas con una reflexión sobre la huella de la obra en su vocación y en la novela posterior, y sobre el poder de la ficción.',
 bio:'Nacido en Úbeda (Jaén) en 1956, es miembro de la Real Academia Española y Premio Príncipe de Asturias de las Letras 2013. Entre sus obras figuran El invierno en Lisboa, El jinete polaco y Sefarad.',
-r:[['Goodreads','4,04 / 5 (228 valoraciones)','https://www.goodreads.com/work/quotes/241954447'],q('7 / 10 (solo 3 votos)','https://quelibroleo.com/el-verano-de-cervantes')]},
-{id:'eugenides',img:'https://imagessl4.casadellibro.com/a/l/s5/94/9788433976994.webp',isrc:'Casa del Libro (librería)',t:'Middlesex',a:'Jeffrey Eugenides',ed:'Anagrama (Compactos)',isbn:'9788433976994',p:680,d:null,j:4,k:3,
-ps:['Casa del Libro','https://www.casadellibro.com.co/libro-middlesex-premio-pulitzer/9788433976994/2031835'],
-s:'Cal Stephanides, persona intersexual que ha vivido como mujer y como hombre, cuenta su historia y la de tres generaciones de una familia de origen griego, desde la Esmirna de 1922 hasta Detroit.',
-bio:'Novelista estadounidense nacido en Detroit en 1960 y formado en Brown y Stanford. Es autor de Las vírgenes suicidas y La trama nupcial. Middlesex ganó el Premio Pulitzer de ficción en 2003.',
-r:[['Goodreads','4,04 / 5 (668.073 valoraciones de la obra)','https://www.goodreads.com/author/show/1467'],q('8,26 / 10 (102 votos; ficha de la edición Anagrama 2008)','https://quelibroleo.com/middlesex')]},
-{id:'finnegan',img:'https://librosdelasteroide.com/images/books/189.jpg',isrc:'Libros del Asteroide (web editorial)',t:'Años Salvajes',a:'William Finnegan',ed:'Libros del Asteroide',isbn:'9788416213887',p:600,d:null,j:null,k:3,
-ps:['Libros del Asteroide (web editorial)','https://librosdelasteroide.com/libro/anos-salvajes'],
-s:'William Finnegan relata su pasión por el surf y el viaje que emprendió por distintos países en busca de olas, una aventura que marcaría su vida y su trayectoria como escritor y corresponsal de guerra.',
-bio:'Escritor y periodista estadounidense, colaborador de The New Yorker desde 1987. Ha abordado temas como la política, los conflictos internacionales y el surf. Autor de cinco libros, obtuvo el Premio Pulitzer de biografía en 2016 por Años salvajes.',
-r:[['Goodreads','4,28 / 5 (43736 valoraciones de la obra)','https://www.goodreads.com/book/show/32571657'],q('7,92 / 10 (13 votos; ficha de la edición Libros de Asteroide 2016)','https://quelibroleo.com/anos-salvajes')]}
-];
-const pristine='<!DOCTYPE html>\n'+document.documentElement.outerHTML;
-const maxV=Math.max(4,...B.flatMap(b=>[b.d||0,b.j||0,b.k||0]));
-let S={};try{S=JSON.parse(document.getElementById('saved').textContent)}catch(e){}
-try{Object.assign(S,JSON.parse(localStorage.getItem('clublectura')||'{}'))}catch(e){}
-const persist=()=>{try{localStorage.setItem('clublectura',JSON.stringify(S))}catch(e){}};
-const st=id=>S[id]||(S[id]={});
-function el(tag,props,...kids){const e=Object.assign(document.createElement(tag),props||{});e.append(...kids);return e}
-const link=(txt,href)=>el('a',{textContent:txt,href,target:'_blank',rel:'noopener'});
-function cover(b){
- const box=el('div',{className:'cover'}),cap=el('div',{className:'src'});
- const list=[];if(st(b.id).img)list.push([st(b.id).img,'añadida por ti']);
- if(b.img)list.push([b.img,b.isrc||'Planeta de Libros (web editorial)']);
- list.push(['https://covers.openlibrary.org/b/isbn/'+b.isbn+'-L.jpg?default=false','Open Library (no es la web de la editorial)']);
- let i=0;const img=el('img',{alt:'Portada de '+b.t,referrerPolicy:'no-referrer'});
- const load=()=>{img.src=list[i][0];cap.textContent='Portada: '+list[i][1]};
- img.onerror=()=>{if(++i<list.length)load();else{box.replaceChildren(el('div',{className:'nocover',textContent:'Portada no disponible. Abre la ficha y usa «Cambiar portada».'}));cap.textContent='Portada: sin imagen'}};
- box.append(img);load();return [box,cap];
-}
-function votes(b){return [['3/12/2025',b.d,13,'old'],['1/7/2026',b.j,14,'old'],['2/12/2026',b.k,13,'']].map(([f,v,n,c])=>{
- const bar=el('div',{className:'bar'},el('i'));bar.firstChild.style.width=(v==null?0:v/maxV*100)+'%';
- return el('div',{className:'row '+c,title:v==null?'Sin dato':v+' votos con '+n+' asistentes'},el('span',{textContent:f}),bar,el('b',{textContent:v==null?'No consta':v+(v===1?' voto':' votos')}))})}
-function info(b){return [el('div',{},el('b',{textContent:'Editorial: '}),b.ed),el('div',{},el('b',{textContent:'Páginas: '}),String(b.p)),el('div',{className:'src'},'Dato de páginas: ',link(b.ps[0],b.ps[1]),' · ISBN '+b.isbn)]}
-function render(){
- const f=document.getElementById('q').value.toLowerCase(),o=document.getElementById('sort').value;
- const key={k:b=>b.k??-1,j:b=>b.j??-1,d:b=>b.d??-1,t:b=>(b.k??0)+(b.j??0)+(b.d??0),p:b=>b.p}[o];
- const grid=document.getElementById('grid');
- grid.replaceChildren(...B.filter(b=>(b.t+' '+b.a).toLowerCase().includes(f)).sort((x,y)=>key?key(y)-key(x):x.t.localeCompare(y.t,'es')).map(b=>{
-  const c=el('article',{className:'card',tabIndex:0},...cover(b),el('h2',{textContent:b.t}),el('div',{className:'mut',textContent:b.a}),...info(b),...votes(b),el('p',{textContent:b.s}));
-  c.onclick=e=>{if(!e.target.closest('a'))open_(b)};c.onkeydown=e=>{if(e.key==='Enter'&&e.target===c){e.preventDefault();open_(b)}};return c}));
-}
-const ICON='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 20h16"/></svg>';
-function open_(b){
- const d=document.getElementById('dlg');
- const close=el('button',{className:'x',textContent:'✕ Cerrar'});close.onclick=()=>d.close();
- const rat=b.r.length?el('ul',{},...b.r.map(([n,v,u])=>el('li',{},el('b',{textContent:n+': '}),v+' · ',link('ver fuente',u)))):el('p',{},'No he localizado una nota verificable para este libro. Puedes ',link('buscarlo en Goodreads','https://www.goodreads.com/search?q='+encodeURIComponent(b.t+' '+b.a)),'.');
- const h=el('h3');h.innerHTML=ICON;h.append('Enlace de descarga');
- const inp=el('input',{type:'url',value:st(b.id).dl||'',placeholder:'Pega aquí el enlace (https://…)'});inp.setAttribute('aria-label','Enlace de descarga');
- const go=link('Abrir enlace','#');
- const upd=()=>{const v=inp.value.trim(),ok=/^https?:\/\//i.test(v);go.hidden=!ok;if(ok)go.href=v};
- inp.oninput=()=>{st(b.id).dl=inp.value.trim();persist();upd()};upd();
- const url=el('input',{type:'url',placeholder:'Dirección de la imagen (https://…)'});
- const use=el('button',{textContent:'Usar dirección'}),file=el('input',{type:'file',accept:'image/*'});
- const setImg=v=>{st(b.id).img=v;persist();render();open_(b)};
- use.onclick=()=>{if(/^https?:\/\//i.test(url.value.trim()))setImg(url.value.trim())};
- file.onchange=()=>{const r=new FileReader();r.onload=()=>setImg(r.result);if(file.files[0])r.readAsDataURL(file.files[0])};
- const change=el('details',{},el('summary',{textContent:'Cambiar portada'}),el('div',{className:'dl'},url,use,file));
- d.replaceChildren(close,el('div',{className:'top'},el('div',{},...cover(b)),el('div',{},el('h2',{textContent:b.t}),el('div',{className:'mut',textContent:b.a}),...info(b),...votes(b))),change,
-  el('h3',{textContent:'Sinopsis'}),el('p',{textContent:b.s}),el('h3',{textContent:'Biografía del autor'}),el('p',{textContent:b.bio}),el('h3',{textContent:'Valoraciones'}),rat,h,el('div',{className:'dl'},inp,go));
- if(!d.open)d.showModal();
-}
-document.getElementById('dlg').onclick=e=>{if(e.target.id==='dlg')e.target.close()};
-document.getElementById('q').oninput=render;document.getElementById('sort').onchange=render;
-document.getElementById('save').onclick=()=>{
- const json=JSON.stringify(S).replace(/</g,'\\u003c');
- const html=pristine.replace(/(<script type="application\/json" id="saved">)[\s\S]*?(<\/script>)/,(m,a,z)=>a+json+z);
- const href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
- const a=el('a',{href,download:'club_lectura_dashboard.html'});
- document.body.append(a);a.click();a.remove();
- setTimeout(()=>URL.revokeObjectURL(href),1000);
-};
-render();
-</script></body></html>
+r:[['Goodreads','4,04 / 5 (228 valoraciones)','https://www.goodreads.com/work/quotes/241954447'],q('7 / 10
